@@ -1,7 +1,7 @@
 GO ?= go
 BIN ?= peabody
 
-.PHONY: build fmt fmt-check vet lint test race check vuln hooks clean
+.PHONY: build fmt fmt-check vet lint test race agent-check check vuln hooks clean
 
 build:
 	$(GO) build -trimpath -o $(BIN) .
@@ -23,6 +23,9 @@ test:
 
 race:
 	$(GO) test -race ./...
+
+agent-check:
+	$(GO) run github.com/kidandcat/gox/cmd/gox@v0.6.0 check --skip=errcheck ./...
 
 check: fmt-check vet lint race
 	@echo "check: ok"

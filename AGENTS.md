@@ -11,6 +11,7 @@ the CLI records and computes. It never teaches and never judges an answer.
 ```bash
 make check        # gofmt + vet + golangci-lint + tests -race (run before saying "done")
 make race         # go test -race ./...
+make agent-check  # gox bug-tier analyzers (skips errcheck: it wants a comment on every _ = drop)
 make build        # ./peabody
 make hooks        # install .githooks as the repo's core.hooksPath
 ```
