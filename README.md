@@ -19,6 +19,10 @@ instead of tell, and makes every level depend on recorded evidence:
 - Reviews are spaced over days by [FSRS](https://github.com/open-spaced-repetition/py-fsrs),
   the scheduler Anki uses. The Go port is tested against py-fsrs values.
 
+The ledger trusts the tutor, so read a level as "what was recorded and survived", not "what you
+know": the quote is the trail a human can audit later. `peabody stats` is the check on that — if
+the cold-check rate is not going up, the ledger is recording sessions, not learning.
+
 ## Use
 
 ```
@@ -44,7 +48,8 @@ go concurrency  █·········  15%
   select        ··········  0/5  not started
 ```
 
-`peabody help` lists every command. `map` and `due` take `--json`; `due --count` prints a bare
+`peabody stats` shows the cold-check and review pass rates, per week and per subskill. `peabody
+help` lists every command. `map`, `due` and `stats` take `--json`; `due --count` prints a bare
 number for a status bar.
 
 ## Install

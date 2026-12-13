@@ -418,3 +418,69 @@ func TestReviewDaysCountInTheLearnersTimeZone(t *testing.T) {
 		t.Fatalf("a review two days out at 22:00 local must read 2d:\n%s", got)
 	}
 }
+
+func TestRecordPrintsTheUpdatedMapSoNoSecondCallIsNeeded(t *testing.T) {
+	f := started(t)
+	got := f.run(t, "record", "go concurrency", "channels", "pass", "--level", "2", "--quote", "a send blocks until someone receives")
+
+	want := f.run(t, "map", "go concurrency")
+	if got != want {
+		t.Fatalf("record must print the map it changed:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestStatsSeparatesLearningChecksFromReviews(t *testing.T) {
+	f := started(t)
+	f.run(t, "record", "go concurrency", "channels", "pass", "--level", "3", "--recall", "--quote", "a send blocks")
+	f.clock = f.clock.AddDate(0, 0, 2)
+	f.run(t, "record", "go concurrency", "channels", "pass", "--level", "3", "--recall", "--quote", "range stops at close")
+	f.run(t, "record", "go concurrency", "channels", "fail", "--level", "3", "--recall", "--quote", "not sure")
+	f.run(t, "record", "go concurrency", "goroutines", "pass", "--level", "2", "--quote", "prompted, not cold")
+
+	want := "" +
+		"Cold checks: 3 · 2 pass (66%)\n" +
+		"Reviews:     2 · 1 pass (50%)\n" +
+		"\n" +
+		"week      cold  pass\n" +
+		"2026-W10     3     2\n" +
+		"\n" +
+		"subskill  topic           level  cold  pass\n" +
+		"channels  go concurrency    2/5     3     2\n"
+	if got := f.run(t, "stats"); got != want {
+		t.Fatalf("stats:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestStatsWithNoEvidenceSaysHowToStart(t *testing.T) {
+	f := started(t)
+	if got := f.run(t, "stats"); !strings.Contains(got, "teach me") {
+		t.Fatalf("stats must say how to start a topic:\n%s", got)
+	}
+}
+
+func TestStatsJSONCarriesTheNumbers(t *testing.T) {
+	f := started(t)
+	f.run(t, "record", "go concurrency", "channels", "pass", "--level", "3", "--recall", "--quote", "a send blocks")
+
+	var got struct {
+		Cold       int `json:"cold"`
+		ColdPass   int `json:"cold_pass"`
+		Reviews    int `json:"reviews"`
+		ReviewPass int `json:"review_pass"`
+		Subskills  []struct {
+			Subskill string `json:"subskill"`
+			Level    int    `json:"level"`
+			Cold     int    `json:"cold"`
+			Pass     int    `json:"pass"`
+		} `json:"subskills"`
+	}
+	if err := json.Unmarshal([]byte(f.run(t, "stats", "--json")), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Cold != 1 || got.ColdPass != 1 || got.Reviews != 0 || got.ReviewPass != 0 {
+		t.Fatalf("aggregate = %+v", got)
+	}
+	if len(got.Subskills) != 1 || got.Subskills[0].Subskill != "channels" || got.Subskills[0].Cold != 1 {
+		t.Fatalf("subskills = %+v", got.Subskills)
+	}
+}

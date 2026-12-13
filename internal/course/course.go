@@ -20,30 +20,36 @@ type Evidence struct {
 	Quote  string
 }
 
-func Record(ctx context.Context, s *store.Store, topic, subskill string, e Evidence, now time.Time) error {
+func Record(ctx context.Context, s *store.Store, topic, subskill string, e Evidence, now time.Time) (TopicView, error) {
 	if strings.TrimSpace(e.Quote) == "" {
-		return errors.New("evidence needs --quote: the learner's own words, verbatim")
+		return TopicView{}, errors.New("evidence needs --quote: the learner's own words, verbatim")
 	}
 	if e.Level < 0 || e.Level > mastery.MaxLevel {
-		return fmt.Errorf("--level must be 0-%d, got %d", mastery.MaxLevel, e.Level)
+		return TopicView{}, fmt.Errorf("--level must be 0-%d, got %d", mastery.MaxLevel, e.Level)
 	}
 	sub, err := find(ctx, s, topic, subskill)
 	if err != nil {
-		return err
+		return TopicView{}, err
 	}
 	err = s.AddEvidence(ctx, sub.ID, store.Evidence{Level: e.Level, Passed: e.Passed, Recall: e.Recall, Quote: e.Quote, At: now})
-	if err != nil || !e.Recall {
-		return err
+	if err != nil {
+		return TopicView{}, err
 	}
-	if !e.Passed && sub.LastReview.IsZero() {
-		return nil
+	if e.Recall && (e.Passed || !sub.LastReview.IsZero()) {
+		outcome := fsrs.Again
+		if e.Passed {
+			outcome = fsrs.Good
+		}
+		card := fsrs.Next(fsrs.Card{Stability: sub.Stability, Difficulty: sub.Difficulty, LastReview: sub.LastReview}, outcome, now)
+		if err := s.Schedule(ctx, sub.ID, card.Stability, card.Difficulty, card.Due, card.LastReview); err != nil {
+			return TopicView{}, err
+		}
 	}
-	outcome := fsrs.Again
-	if e.Passed {
-		outcome = fsrs.Good
+	t, err := s.Topic(ctx, topic)
+	if err != nil {
+		return TopicView{}, err
 	}
-	card := fsrs.Next(fsrs.Card{Stability: sub.Stability, Difficulty: sub.Difficulty, LastReview: sub.LastReview}, outcome, now)
-	return s.Schedule(ctx, sub.ID, card.Stability, card.Difficulty, card.Due, card.LastReview)
+	return Summarize(t, now), nil
 }
 
 func Note(ctx context.Context, s *store.Store, topic, subskill, text string, now time.Time) error {

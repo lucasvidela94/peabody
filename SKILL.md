@@ -81,7 +81,7 @@ peabody note "<topic>" "<subskill>" "<misconception, in one line>"
   the quote is how anyone can check that the pass was real.
 - Each misconception you uncover gets a `note`, so the next session opens on it.
 
-After each recorded level change, show `peabody map "<topic>"`.
+`record` prints the updated map; read it instead of calling `peabody map` again.
 
 ## Mastery
 
@@ -93,5 +93,6 @@ drops below target, return to the loop; otherwise show the final map and name th
 ## Learner commands
 
 - "show progress": `peabody map "<topic>"`.
+- "how am I doing": `peabody stats`.
 - "harder" / "easier": move the question level up or down.
 - "just tell me": answer the current question directly, then continue Socratically.

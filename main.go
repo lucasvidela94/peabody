@@ -26,6 +26,7 @@ Daily:
   peabody                     what is due today, and what to run next
   peabody study [--with X]    open your agent (claude, opencode) on today's reviews
   peabody map [topic]         progress per topic, or per subskill of one topic
+  peabody stats [--json]      cold-check and review pass rates over time
 
 Used by the agent (add --json to map and due):
   peabody start <topic> --subskills "a,b,c" [--project P]
@@ -115,6 +116,8 @@ func (a *app) run(args []string) error {
 		return a.cmdNote(args[1:])
 	case "due":
 		return a.cmdDue(args[1:])
+	case "stats":
+		return a.cmdStats(args[1:])
 	case "study":
 		return a.cmdStudy(args[1:])
 	case "setup":
@@ -260,7 +263,28 @@ func (a *app) cmdRecord(args []string) error {
 	}
 	defer func() { _ = s.Close() }()
 	e := course.Evidence{Level: *level, Passed: pos[2] == "pass", Recall: *recall, Quote: *quote}
-	return course.Record(context.Background(), s, pos[0], pos[1], e, a.now())
+	view, err := course.Record(context.Background(), s, pos[0], pos[1], e, a.now())
+	if err != nil {
+		return err
+	}
+	return a.write(course.RenderMap(view))
+}
+
+func (a *app) cmdStats(args []string) error {
+	fs := flag.NewFlagSet("stats", flag.ContinueOnError)
+	asJSON := fs.Bool("json", false, "machine-readable output")
+	if _, err := parseWithPositionals(fs, args, 0); err != nil {
+		return err
+	}
+	topics, err := a.topics()
+	if err != nil {
+		return err
+	}
+	v := course.Stats(topics, a.now())
+	if *asJSON {
+		return a.writeJSON(v)
+	}
+	return a.write(course.RenderStats(v))
 }
 
 func (a *app) cmdNote(args []string) error {
