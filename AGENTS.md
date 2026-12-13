@@ -9,7 +9,7 @@ the CLI records and computes. It never teaches and never judges an answer.
 ## Commands
 
 ```bash
-make check        # gofmt + vet + golangci-lint + tests (run before saying "done")
+make check        # gofmt + vet + golangci-lint + tests -race (run before saying "done")
 make race         # go test -race ./...
 make build        # ./peabody
 make hooks        # install .githooks as the repo's core.hooksPath
@@ -48,3 +48,7 @@ internal/store       SQLite for topics, subskills, evidence, notes
   and the argv `study` would launch. Every bug fix gets a test that fails without it.
 - A new or changed command updates `usage` in `main.go`, the README, and `SKILL.md` if the
   agent calls it.
+- No `utils`/`common`/`helpers` packages, no interface without two real implementations,
+  no `init()`, no mutable globals.
+- Read the whole diff before calling it done. Green checks prove the asserted properties,
+  not that the change is right; for a non-trivial change, ask a second agent to review it.

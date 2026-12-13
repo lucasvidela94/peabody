@@ -38,6 +38,10 @@ linters:
           msg: "return an error instead of panicking"
         - pattern: '^log\.Fatal'
           msg: "return the error to the caller"
+        - pattern: '^fmt\.Print'
+          msg: "return the string; only main writes output"
+        - pattern: '^time\.Sleep$'
+          msg: "blocks the caller; use a channel or a fake clock"
     depguard:
       rules:
         main:

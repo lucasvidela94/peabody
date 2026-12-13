@@ -24,7 +24,7 @@ test:
 race:
 	$(GO) test -race ./...
 
-check: fmt-check vet lint test
+check: fmt-check vet lint race
 	@echo "check: ok"
 
 vuln:
