@@ -1,0 +1,70 @@
+# peabody
+
+**A Socratic tutor's ledger.** Your coding agent teaches by asking questions; peabody keeps
+the evidence, computes your level per subskill, and schedules reviews over days with FSRS.
+
+It is a ledger, not a teacher: the teaching lives in the bundled skill, which any agent that
+reads skills (Claude Code, OpenCode) loads when you ask it to teach you something.
+
+## Why
+
+Reading a good explanation feels like understanding. It isn't. peabody makes the agent ask
+instead of tell, and makes every level depend on recorded evidence:
+
+- A level rises only on two passes at or above it, one of them answered cold (`--recall`).
+- Every pass carries your own words (`--quote`), so a pass can be checked.
+- Two misses in a row, or one cold miss, drop a level; what you had must be earned again.
+- Reviews are spaced over days by [FSRS](https://github.com/open-spaced-repetition/py-fsrs),
+  the scheduler Anki uses. The Go port is tested against py-fsrs values.
+
+## Use
+
+```
+you (in your agent):   teach me go concurrency
+agent:                 four diagnostic questions, a skill map, then one question at a time
+
+two days later, in any terminal:
+
+$ peabody
+1 review due (~3 min)
+  go concurrency  goroutines  due today
+
+→ peabody study
+
+$ peabody study        # opens your agent on today's reviews, then offers to continue
+```
+
+```
+$ peabody map "go concurrency"
+go concurrency  █░░░░░░░░░  15%
+  goroutines    ██████░░░░  3/5  review in 2d
+  channels      ░░░░░░░░░░  0/5  review in 1d
+  select        ░░░░░░░░░░  0/5  not started
+```
+
+`peabody help` lists every command. `map` and `due` take `--json`; `due --count` prints a bare
+number for a status bar.
+
+## Install
+
+```bash
+go install github.com/lucasvidela94/peabody@latest
+peabody setup            # shows where the skill would go
+peabody setup --write    # installs it into ~/.claude, ~/.config/opencode and ~/.agents, where present
+```
+
+`peabody study` opens the agent named in `~/.config/peabody/config.json`
+(`{"harness": "opencode"}`), or the first of `claude`, `opencode` on your `PATH`.
+`--with` picks one for a single run. Data lives in `~/.local/share/peabody/peabody.db`;
+`PEABODY_DATA` and `PEABODY_CONFIG` override both paths.
+
+## Credits
+
+The teaching method in [`SKILL.md`](SKILL.md) is adapted from Jane Street's
+[`socratic-tutor`](https://github.com/janestreet/agent_skills/tree/master/socratic-tutor)
+skill (MIT). peabody moves its skill map, evidence rules and spaced review out of the chat
+and into a ledger that survives the session.
+
+## License
+
+MIT

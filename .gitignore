@@ -1,0 +1,4 @@
+/peabody
+*.db
+*.db-wal
+*.db-shm
