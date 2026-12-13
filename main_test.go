@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"testing"
 	"time"
@@ -63,15 +64,27 @@ func (f *fixture) runErr(t *testing.T, args ...string) error {
 	return err
 }
 
+func TestVersionComesFromTheModuleWhenNoLinkerFlagWasSet(t *testing.T) {
+	if got := resolveVersion("dev", &debug.BuildInfo{Main: debug.Module{Version: "v0.1.0"}}); got != "v0.1.0" {
+		t.Fatalf("go install version = %q", got)
+	}
+	if got := resolveVersion("dev", &debug.BuildInfo{Main: debug.Module{Version: "(devel)"}}); got != "dev" {
+		t.Fatalf("a local build must keep dev, got %q", got)
+	}
+	if got := resolveVersion("v1.2.3", &debug.BuildInfo{Main: debug.Module{Version: "v0.1.0"}}); got != "v1.2.3" {
+		t.Fatalf("an injected version must win, got %q", got)
+	}
+}
+
 func TestStartThenMapShowsEverySubskillUnaware(t *testing.T) {
 	f := newFixture(t)
 	f.run(t, "start", "go concurrency", "--subskills", "goroutines, channels,select")
 
 	want := "" +
-		"go concurrency  ░░░░░░░░░░  0%\n" +
-		"  goroutines    ░░░░░░░░░░  0/5  not started\n" +
-		"  channels      ░░░░░░░░░░  0/5  not started\n" +
-		"  select        ░░░░░░░░░░  0/5  not started\n"
+		"go concurrency  ··········  0%\n" +
+		"  goroutines    ··········  0/5  not started\n" +
+		"  channels      ··········  0/5  not started\n" +
+		"  select        ··········  0/5  not started\n"
 	if got := f.run(t, "map", "go concurrency"); got != want {
 		t.Fatalf("map:\n%s\nwant:\n%s", got, want)
 	}
@@ -113,7 +126,7 @@ func TestPromptedPassesLeaveTheSubskillLearning(t *testing.T) {
 	f.run(t, "record", "go concurrency", "channels", "pass", "--level", "2", "--quote", "a send blocks until someone receives")
 
 	got := f.run(t, "map", "go concurrency")
-	if !strings.Contains(got, "  channels      ░░░░░░░░░░  0/5  learning\n") {
+	if !strings.Contains(got, "  channels      ··········  0/5  learning\n") {
 		t.Fatalf("map:\n%s", got)
 	}
 }
@@ -124,11 +137,35 @@ func TestARecalledLevelIsEarnedAndScheduled(t *testing.T) {
 	f.run(t, "record", "go concurrency", "channels", "pass", "--level", "3", "--recall", "--quote", "range stops when the channel is closed")
 
 	got := f.run(t, "map", "go concurrency")
-	if !strings.Contains(got, "go concurrency  ██░░░░░░░░  20%\n") {
+	if !strings.Contains(got, "go concurrency  ██········  20%\n") {
 		t.Fatalf("overall must be 3 of 15 levels:\n%s", got)
 	}
-	if !strings.Contains(got, "  channels      ██████░░░░  3/5  review in 2d\n") {
+	if !strings.Contains(got, "  channels      ██████····  3/5  review in 2d\n") {
 		t.Fatalf("map:\n%s", got)
+	}
+}
+
+func TestAFailedRecallDoesNotScheduleWhatWasNeverLearned(t *testing.T) {
+	f := started(t)
+	f.run(t, "record", "go concurrency", "channels", "fail", "--level", "0", "--recall", "--quote", "no idea what a channel is")
+
+	f.clock = f.clock.AddDate(0, 0, 2)
+	if got := strings.TrimSpace(f.run(t, "due", "--json")); got != "[]" {
+		t.Fatalf("a cold miss before the first pass must not schedule a review, due = %s", got)
+	}
+	if got := f.run(t, "map", "go concurrency"); !strings.Contains(got, "0/5  learning\n") {
+		t.Fatalf("map:\n%s", got)
+	}
+}
+
+func TestTheFirstRecallPassStartsTheSchedule(t *testing.T) {
+	f := started(t)
+	f.run(t, "record", "go concurrency", "channels", "fail", "--level", "0", "--recall", "--quote", "no idea")
+	f.run(t, "record", "go concurrency", "channels", "pass", "--level", "3", "--recall", "--quote", "a send blocks until someone receives")
+
+	f.clock = f.clock.AddDate(0, 0, 2)
+	if got := f.run(t, "due", "--count"); got != "1\n" {
+		t.Fatalf("the first cold pass must start the calendar, due --count = %s", got)
 	}
 }
 
@@ -255,8 +292,8 @@ func TestMapWithoutATopicListsEveryTopic(t *testing.T) {
 	recalled(t, f, "goroutines")
 
 	want := "" +
-		"go concurrency  ██░░░░░░░░  20%\n" +
-		"fsrs            ░░░░░░░░░░  0%   peabody\n"
+		"go concurrency  ██········  20%\n" +
+		"fsrs            ··········  0%   peabody\n"
 	if got := f.run(t, "map"); got != want {
 		t.Fatalf("map:\n%s\nwant:\n%s", got, want)
 	}
@@ -377,7 +414,7 @@ func TestReviewDaysCountInTheLearnersTimeZone(t *testing.T) {
 	recalled(t, f, "channels")
 
 	got := f.run(t, "map", "go concurrency")
-	if !strings.Contains(got, "  channels      ██████░░░░  3/5  review in 2d\n") {
+	if !strings.Contains(got, "  channels      ██████····  3/5  review in 2d\n") {
 		t.Fatalf("a review two days out at 22:00 local must read 2d:\n%s", got)
 	}
 }

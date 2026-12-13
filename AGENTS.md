@@ -31,7 +31,8 @@ internal/store       SQLite for topics, subskills, evidence, notes
 
 1. A level is computed from evidence by `mastery.Level`, never stored or set by hand.
 2. Evidence without a verbatim quote is refused.
-3. Only `--recall` evidence moves the FSRS schedule; prompted evidence affects levels only.
+3. A recall pass starts the FSRS schedule and later recall evidence moves it; failures before
+   the first pass and prompted evidence affect levels only.
 4. `internal/fsrs` matches py-fsrs (`Scheduler(learning_steps=(), relearning_steps=(),
    enable_fuzzing=False)`): new expected values come from running py-fsrs, never from this code.
 5. Days are counted in the learner's time zone; timestamps are stored in UTC.

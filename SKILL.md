@@ -27,7 +27,9 @@ intent is unclear, ask one line: "Quick answer, or should I actually teach you t
    `peabody start "<topic>" --subskills "a,b,c"` (add `--project <name>` when it belongs to one).
 2. Tell the learner you will ask a few questions, one at a time, to see where they stand.
 3. Diagnose: 3-5 questions from easy to hard, spread across subskills, no teaching until the
-   last answer. Record each answer with `--recall`: nothing was taught yet, so every answer is cold.
+   last answer. Record each answer with `--recall`: nothing was taught yet, so every answer is
+   cold. A miss before the first pass earns no review date; the calendar starts at the first
+   cold pass.
 4. Show `peabody map "<topic>"` and propose where to start; the learner may override.
 
 Done when the topic exists, the diagnostic answers are recorded, and the learner saw the map.

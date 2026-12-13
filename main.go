@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -18,6 +19,16 @@ import (
 )
 
 var version = "dev"
+
+func resolveVersion(linked string, info *debug.BuildInfo) string {
+	if linked != "dev" {
+		return linked
+	}
+	if info == nil || info.Main.Version == "" || info.Main.Version == "(devel)" {
+		return linked
+	}
+	return info.Main.Version
+}
 
 const usage = `peabody: a Socratic tutor's ledger. Your agent teaches; peabody keeps the evidence
 and schedules the reviews.
@@ -96,7 +107,8 @@ func (a *app) run(args []string) error {
 	}
 	switch args[0] {
 	case "version", "-v", "--version":
-		return a.write("peabody " + version + "\n")
+		info, _ := debug.ReadBuildInfo()
+		return a.write("peabody " + resolveVersion(version, info) + "\n")
 	case "start":
 		return a.cmdStart(args[1:])
 	case "map":

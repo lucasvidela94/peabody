@@ -35,6 +35,9 @@ func Record(ctx context.Context, s *store.Store, topic, subskill string, e Evide
 	if err != nil || !e.Recall {
 		return err
 	}
+	if !e.Passed && sub.LastReview.IsZero() {
+		return nil
+	}
 	outcome := fsrs.Again
 	if e.Passed {
 		outcome = fsrs.Good

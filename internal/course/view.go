@@ -119,7 +119,7 @@ func RenderTopics(views []TopicView) string {
 }
 
 func bar(filled int) string {
-	return strings.Repeat("█", filled) + strings.Repeat("░", 10-filled)
+	return strings.Repeat("█", filled) + strings.Repeat("·", 10-filled)
 }
 
 func pad(s string, width int) string {

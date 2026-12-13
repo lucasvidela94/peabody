@@ -36,10 +36,10 @@ $ peabody study        # opens your agent on today's reviews, then offers to con
 
 ```
 $ peabody map "go concurrency"
-go concurrency  █░░░░░░░░░  15%
-  goroutines    ██████░░░░  3/5  review in 2d
-  channels      ░░░░░░░░░░  0/5  review in 1d
-  select        ░░░░░░░░░░  0/5  not started
+go concurrency  █·········  15%
+  goroutines    ██████····  3/5  review in 2d
+  channels      ··········  0/5  learning
+  select        ··········  0/5  not started
 ```
 
 `peabody help` lists every command. `map` and `due` take `--json`; `due --count` prints a bare
