@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/peabody.png" width="180" alt="peabody: a beagle with round glasses and a bow tie">
+</p>
+
 # peabody
 
 **A Socratic tutor's ledger.** Your coding agent teaches by asking questions; peabody keeps
