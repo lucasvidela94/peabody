@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -174,6 +175,115 @@ func TestLatestTagRefusesAReleasePageWithoutATag(t *testing.T) {
 
 	if tag, err := latestTag(context.Background(), srv.Client(), srv.URL); err == nil {
 		t.Fatalf("want an error, got tag %q", tag)
+	}
+}
+
+func latestServer(t *testing.T, tag string) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/releases/latest" {
+			http.NotFound(w, r)
+			return
+		}
+		http.Redirect(w, r, "/lucasvidela94/peabody/releases/tag/"+tag, http.StatusFound)
+	}))
+}
+
+func captureStderr(t *testing.T, fn func()) string {
+	t.Helper()
+	old := os.Stderr
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stderr = w
+	defer func() { os.Stderr = old }()
+	fn()
+	_ = w.Close()
+	msg, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(msg)
+}
+
+func TestCmdUpdateReportsUpToDate(t *testing.T) {
+	srv := latestServer(t, "v0.2.0")
+	defer srv.Close()
+	saved := version
+	version = "v0.2.0"
+	defer func() { version = saved }()
+
+	out := &bytes.Buffer{}
+	a := &app{out: out, releaseBase: srv.URL}
+	if err := a.cmdUpdate(nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); got != "peabody v0.2.0 is up to date\n" {
+		t.Fatalf("out = %q", got)
+	}
+}
+
+func TestCmdUpdateCheckShowsTheNewerTag(t *testing.T) {
+	srv := latestServer(t, "v0.3.0")
+	defer srv.Close()
+	saved := version
+	version = "v0.2.0"
+	defer func() { version = saved }()
+
+	out := &bytes.Buffer{}
+	a := &app{out: out, releaseBase: srv.URL}
+	if err := a.cmdUpdate([]string{"--check"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); got != "peabody v0.3.0 is available\n" {
+		t.Fatalf("out = %q", got)
+	}
+}
+
+func TestMaybeAutoUpdateNotifies(t *testing.T) {
+	srv := latestServer(t, "v0.3.0")
+	defer srv.Close()
+	saved := version
+	version = "v0.2.0"
+	defer func() { version = saved }()
+
+	dir := t.TempDir()
+	a := &app{data: filepath.Join(dir, "data", "peabody.db"), config: filepath.Join(dir, "config.json"), releaseBase: srv.URL}
+	t.Setenv("PEABODY_UPDATE", "notify")
+	msg := captureStderr(t, a.maybeAutoUpdate)
+	if !strings.Contains(msg, "v0.3.0 is available") {
+		t.Fatalf("stderr = %q", msg)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "data", "update-check")); err != nil {
+		t.Fatalf("stamp: %v", err)
+	}
+}
+
+func TestMaybeAutoUpdateSkipsAFreshStamp(t *testing.T) {
+	var hits int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+	saved := version
+	version = "v0.2.0"
+	defer func() { version = saved }()
+
+	dir := t.TempDir()
+	data := filepath.Join(dir, "data", "peabody.db")
+	a := &app{data: data, config: filepath.Join(dir, "config.json"), releaseBase: srv.URL}
+	t.Setenv("PEABODY_UPDATE", "auto")
+	if err := os.MkdirAll(filepath.Dir(data), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(filepath.Dir(data), "update-check"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a.maybeAutoUpdate()
+	if hits != 0 {
+		t.Fatalf("checked the network with a fresh stamp (%d hits)", hits)
 	}
 }
 

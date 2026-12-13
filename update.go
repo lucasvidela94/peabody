@@ -268,6 +268,13 @@ func (a *app) refreshSkill(ctx context.Context, exe string, show bool) error {
 	return nil
 }
 
+func (a *app) releaseRoot() string {
+	if a.releaseBase != "" {
+		return a.releaseBase
+	}
+	return releaseBase
+}
+
 func (a *app) installRelease(ctx context.Context, tag string, showSkill bool) error {
 	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
 		return fmt.Errorf("self-update supports linux and macOS, not %s", runtime.GOOS)
@@ -276,7 +283,7 @@ func (a *app) installRelease(ctx context.Context, tag string, showSkill bool) er
 	if err != nil {
 		return err
 	}
-	data, err := downloadBinary(ctx, &http.Client{Timeout: downloadTimeout}, releaseBase, tag, runtime.GOOS, runtime.GOARCH)
+	data, err := downloadBinary(ctx, &http.Client{Timeout: downloadTimeout}, a.releaseRoot(), tag, runtime.GOOS, runtime.GOARCH)
 	if err != nil {
 		return err
 	}
@@ -296,7 +303,7 @@ func (a *app) cmdUpdate(args []string) error {
 		return err
 	}
 	current := currentVersion()
-	latest, err := latestTag(context.Background(), &http.Client{Timeout: explicitCheckTimeout}, releaseBase)
+	latest, err := latestTag(context.Background(), &http.Client{Timeout: explicitCheckTimeout}, a.releaseRoot())
 	if err != nil {
 		return err
 	}
@@ -347,7 +354,7 @@ func (a *app) maybeAutoUpdate() {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), checkTimeout)
-	latest, err := latestTag(ctx, &http.Client{Timeout: checkTimeout}, releaseBase)
+	latest, err := latestTag(ctx, &http.Client{Timeout: checkTimeout}, a.releaseRoot())
 	cancel()
 	if err != nil || !upgradeAvailable(current, latest) {
 		return

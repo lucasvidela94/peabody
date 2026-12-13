@@ -42,12 +42,13 @@ Start a topic by asking your agent: "teach me <topic>".
 `
 
 type app struct {
-	out      io.Writer
-	data     string
-	config   string
-	now      func() time.Time
-	lookPath func(string) (string, error)
-	launch   func(argv []string) error
+	out         io.Writer
+	data        string
+	config      string
+	now         func() time.Time
+	lookPath    func(string) (string, error)
+	launch      func(argv []string) error
+	releaseBase string
 }
 
 func main() {
