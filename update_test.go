@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -57,6 +58,94 @@ func TestUpgradeAvailable(t *testing.T) {
 func TestReleaseAssetNameMatchesTheWorkflowAndTheInstaller(t *testing.T) {
 	if got := releaseAsset("v0.2.0", "linux", "arm64"); got != "peabody_v0.2.0_linux_arm64.tar.gz" {
 		t.Fatalf("asset = %q", got)
+	}
+	installer, err := os.ReadFile("install.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(installer), `asset="${bin}_${version}_${os}_${arch}.tar.gz"`) {
+		t.Fatal("install.sh no longer builds the asset name releaseAsset uses")
+	}
+	workflow, err := os.ReadFile(".github/workflows/release.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(workflow), `peabody_${tag}_${os}_${arch}.tar.gz`) {
+		t.Fatal("release.yml no longer builds the asset name releaseAsset uses")
+	}
+}
+
+func TestUpdateMode(t *testing.T) {
+	a := &app{config: filepath.Join(t.TempDir(), "config.json")}
+	if got := a.updateMode(); got != "auto" {
+		t.Fatalf("default = %q", got)
+	}
+	if err := os.WriteFile(a.config, []byte(`{"update":"notify"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.updateMode(); got != "notify" {
+		t.Fatalf("config = %q", got)
+	}
+	t.Setenv("PEABODY_UPDATE", "OFF")
+	if got := a.updateMode(); got != "off" {
+		t.Fatalf("env = %q", got)
+	}
+}
+
+func TestShouldCheckForUpdates(t *testing.T) {
+	cases := []struct {
+		args []string
+		want bool
+	}{
+		{nil, true},
+		{[]string{"map"}, true},
+		{[]string{"record", "topic", "sub", "pass"}, true},
+		{[]string{"due"}, false},
+		{[]string{"due", "--count"}, false},
+		{[]string{"update"}, false},
+		{[]string{"version"}, false},
+		{[]string{"setup", "--write"}, false},
+	}
+	for _, c := range cases {
+		if got := shouldCheckForUpdates(c.args); got != c.want {
+			t.Errorf("shouldCheckForUpdates(%v) = %v, want %v", c.args, got, c.want)
+		}
+	}
+}
+
+func TestMaybeAutoUpdateOffWritesNoStamp(t *testing.T) {
+	a := &app{data: filepath.Join(t.TempDir(), "data", "peabody.db"), config: filepath.Join(t.TempDir(), "config.json")}
+	t.Setenv("PEABODY_UPDATE", "off")
+	a.maybeAutoUpdate()
+	if _, err := os.Stat(filepath.Join(filepath.Dir(a.data), "update-check")); !os.IsNotExist(err) {
+		t.Fatalf("stamp written with updates off: %v", err)
+	}
+}
+
+func TestRefreshSkillWithoutAnInstalledSkillIsANoOp(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	a := &app{}
+	if err := a.refreshSkill(context.Background(), "/nonexistent", false); err != nil {
+		t.Fatalf("want nil without an installed skill, got %v", err)
+	}
+}
+
+func TestRefreshSkillReportsAFailingSetup(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if err := os.MkdirAll(filepath.Join(home, ".claude", "skills", "peabody"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, ".claude", "skills", "peabody", "SKILL.md"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	exe := filepath.Join(t.TempDir(), "peabody")
+	if err := os.WriteFile(exe, []byte("#!/bin/sh\nexit 7\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	a := &app{}
+	if err := a.refreshSkill(context.Background(), exe, false); err == nil {
+		t.Fatal("want an error when the new binary cannot refresh the skill")
 	}
 }
 

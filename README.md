@@ -68,7 +68,8 @@ peabody setup --write
 `peabody update` replaces the binary with the latest release and refreshes the skill. A
 release build checks once a day and updates itself; `{"update": "notify"}` in the config
 turns that into a one-line notice and `"off"` disables it (`PEABODY_UPDATE` overrides).
-Development builds never self-update.
+Development builds never self-update. `peabody due` skips the check (it is the status-bar
+command), and a failed check waits for the next day.
 
 `peabody study` opens the agent named in `~/.config/peabody/config.json`
 (`{"harness": "opencode"}`), or the first of `claude`, `opencode` on your `PATH`.

@@ -254,15 +254,18 @@ func anySkillInstalled() bool {
 	return false
 }
 
-func (a *app) refreshSkill(ctx context.Context, exe string, show bool) {
+func (a *app) refreshSkill(ctx context.Context, exe string, show bool) error {
 	if !anySkillInstalled() {
-		return
+		return nil
 	}
 	cmd := exec.CommandContext(ctx, exe, "setup", "--write")
 	if show {
 		cmd.Stdout, cmd.Stderr = a.out, os.Stderr
 	}
-	_ = cmd.Run()
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("skill refresh: %w", err)
+	}
+	return nil
 }
 
 func (a *app) installRelease(ctx context.Context, tag string, showSkill bool) error {
@@ -280,7 +283,9 @@ func (a *app) installRelease(ctx context.Context, tag string, showSkill bool) er
 	if err := installBinary(data, exe); err != nil {
 		return fmt.Errorf("replace %s: %w", exe, err)
 	}
-	a.refreshSkill(context.WithoutCancel(ctx), exe, showSkill)
+	if err := a.refreshSkill(context.WithoutCancel(ctx), exe, showSkill); err != nil {
+		return fmt.Errorf("binary updated to %s, but %w", tag, err)
+	}
 	return nil
 }
 
@@ -338,7 +343,7 @@ func (a *app) maybeAutoUpdate() {
 	if err := os.MkdirAll(filepath.Dir(stamp), 0o750); err != nil {
 		return
 	}
-	if err := os.WriteFile(stamp, []byte(current+"\n"), 0o600); err != nil {
+	if err := os.WriteFile(stamp, nil, 0o600); err != nil {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), checkTimeout)
@@ -355,7 +360,7 @@ func (a *app) maybeAutoUpdate() {
 	err = a.installRelease(ctx, latest, false)
 	cancel()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "peabody: update to %s failed: %v\n", latest, err)
+		fmt.Fprintf(os.Stderr, "peabody: %v\n", err)
 		return
 	}
 	fmt.Fprintf(os.Stderr, "peabody: updated to %s\n", latest)
@@ -366,7 +371,7 @@ func shouldCheckForUpdates(args []string) bool {
 		return true
 	}
 	switch args[0] {
-	case "update", "version", "-v", "--version", "help", "-h", "--help", "setup":
+	case "update", "version", "-v", "--version", "help", "-h", "--help", "setup", "due":
 		return false
 	}
 	return true

@@ -75,6 +75,16 @@ if [ -z "$version" ]; then
 	esac
 fi
 
+case "$version" in
+v*) ;;
+*) version="v$version" ;;
+esac
+
+if ! printf '%s\n' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+	echo "install.sh: version must be a release tag like v0.2.1" >&2
+	exit 2
+fi
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT INT TERM
 

@@ -1,5 +1,7 @@
 GO ?= go
 BIN ?= peabody
+GOLANGCI_VERSION ?= v2.15.0
+GOLANGCI ?= $(GO) run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_VERSION)
 
 .PHONY: build fmt fmt-check vet lint test race agent-check check vuln hooks clean
 
@@ -16,7 +18,7 @@ vet:
 	$(GO) vet ./...
 
 lint:
-	golangci-lint run ./...
+	$(GOLANGCI) run ./...
 
 test:
 	$(GO) test ./...
