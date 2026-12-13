@@ -16,6 +16,15 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2.15.0
+      - name: gate
+        run: |
+          set -eu
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -race ./...
       - name: build
         run: |
           set -eu
@@ -34,4 +43,4 @@ jobs:
       - name: publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/checksums.txt --title "peabody $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" install.sh dist/*.tar.gz dist/checksums.txt --title "peabody $GITHUB_REF_NAME" --generate-notes

@@ -50,7 +50,7 @@ number for a status bar.
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/lucasvidela94/peabody/main/install.sh | sh
+curl -fsSL https://github.com/lucasvidela94/peabody/releases/latest/download/install.sh | sh
 ```
 
 The script downloads the latest release for Linux or macOS (amd64 or arm64), checks its

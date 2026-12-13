@@ -51,5 +51,6 @@ internal/store       SQLite for topics, subskills, evidence, notes
   agent calls it.
 - No `utils`/`common`/`helpers` packages, no interface without two real implementations,
   no `init()`, no mutable globals.
+- The end-to-end slice for a new command is in `skills/peabody-dev/SKILL.md`.
 - Read the whole diff before calling it done. Green checks prove the asserted properties,
   not that the change is right; for a non-trivial change, ask a second agent to review it.
