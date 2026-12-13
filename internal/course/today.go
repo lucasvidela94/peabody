@@ -132,6 +132,26 @@ func RenderDue(items []DueItem) string {
 	return b.String()
 }
 
+func Nudge(topics []store.Topic, now time.Time) string {
+	due := Due(topics, now)
+	if len(due) == 0 {
+		return ""
+	}
+	names := make([]string, 0, len(due))
+	for i, item := range due {
+		if i == 3 {
+			names = append(names, fmt.Sprintf("and %d more", len(due)-i))
+			break
+		}
+		names = append(names, fmt.Sprintf("%s (%s)", item.Subskill, item.Topic))
+	}
+	noun := "reviews"
+	if len(due) == 1 {
+		noun = "review"
+	}
+	return fmt.Sprintf("%d %s due: %s.\n", len(due), noun, strings.Join(names, ", "))
+}
+
 func RenderHome(topics []store.Topic, now time.Time) string {
 	if len(topics) == 0 {
 		return "No topics yet. Start one from your agent: \"teach me <topic>\".\n"

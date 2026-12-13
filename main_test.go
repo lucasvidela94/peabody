@@ -408,6 +408,23 @@ func TestSetupWriteInstallsTheSkillOnlyForAgentsThatExist(t *testing.T) {
 	}
 }
 
+func TestSetupWriteInstallsTheNudgePluginForOpenCode(t *testing.T) {
+	f := newFixture(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if err := os.MkdirAll(filepath.Join(home, ".config", "opencode"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	f.run(t, "setup", "--write")
+	got, err := os.ReadFile(filepath.Join(home, ".config", "opencode", "plugins", "peabody.js"))
+	if err != nil || !bytes.Equal(got, pluginSource) {
+		t.Fatalf("nudge plugin not installed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(home, ".claude", "plugins")); !os.IsNotExist(err) {
+		t.Fatal("an agent without a plugin target got a plugin directory")
+	}
+}
+
 func TestReviewDaysCountInTheLearnersTimeZone(t *testing.T) {
 	f := started(t)
 	f.clock = time.Date(2026, 3, 2, 22, 0, 0, 0, time.FixedZone("ART", -3*3600))
@@ -455,6 +472,39 @@ func TestStatsWithNoEvidenceSaysHowToStart(t *testing.T) {
 	f := started(t)
 	if got := f.run(t, "stats"); !strings.Contains(got, "teach me") {
 		t.Fatalf("stats must say how to start a topic:\n%s", got)
+	}
+}
+
+func TestNudgeIsSilentWhenNothingIsDue(t *testing.T) {
+	f := started(t)
+	recalled(t, f, "goroutines")
+	if got := f.run(t, "nudge"); got != "" {
+		t.Fatalf("nudge must print nothing until a review is due, got %q", got)
+	}
+}
+
+func TestNudgeNamesTheDueReview(t *testing.T) {
+	f := started(t)
+	recalled(t, f, "goroutines")
+	f.clock = f.clock.AddDate(0, 0, 2)
+
+	want := "1 review due: goroutines (go concurrency).\n"
+	if got := f.run(t, "nudge"); got != want {
+		t.Fatalf("nudge = %q, want %q", got, want)
+	}
+}
+
+func TestNudgeCapsALongList(t *testing.T) {
+	f := newFixture(t)
+	f.run(t, "start", "go concurrency", "--subskills", "a,b,c,d,e")
+	for _, sub := range []string{"a", "b", "c", "d", "e"} {
+		recalled(t, f, sub)
+	}
+	f.clock = f.clock.AddDate(0, 0, 2)
+
+	want := "5 reviews due: a (go concurrency), b (go concurrency), c (go concurrency), and 2 more.\n"
+	if got := f.run(t, "nudge"); got != want {
+		t.Fatalf("nudge = %q, want %q", got, want)
 	}
 }
 

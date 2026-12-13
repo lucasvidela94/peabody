@@ -12,9 +12,13 @@ import (
 //go:embed SKILL.md
 var skillMarkdown []byte
 
+//go:embed plugins/peabody.js
+var pluginSource []byte
+
 type skillTarget struct {
-	agent string
-	path  string
+	agent  string
+	path   string
+	plugin string
 }
 
 func skillTargets() []skillTarget {
@@ -29,7 +33,11 @@ func skillTargets() []skillTarget {
 		if _, err := os.Stat(c.root); err != nil {
 			continue
 		}
-		out = append(out, skillTarget{c.agent, filepath.Join(c.root, c.skills, "peabody", "SKILL.md")})
+		t := skillTarget{c.agent, filepath.Join(c.root, c.skills, "peabody", "SKILL.md"), ""}
+		if c.agent == "opencode" {
+			t.plugin = filepath.Join(c.root, "plugins", "peabody.js")
+		}
+		out = append(out, t)
 	}
 	return out
 }
@@ -48,6 +56,9 @@ func (a *app) cmdSetup(args []string) error {
 	for _, t := range targets {
 		if !*write {
 			fmt.Fprintf(&b, "would install  %-8s  %s\n", t.agent, t.path)
+			if t.plugin != "" {
+				fmt.Fprintf(&b, "would install  %-8s  %s\n", t.agent, t.plugin)
+			}
 			continue
 		}
 		if err := os.MkdirAll(filepath.Dir(t.path), 0o750); err != nil {
@@ -57,6 +68,16 @@ func (a *app) cmdSetup(args []string) error {
 			return err
 		}
 		fmt.Fprintf(&b, "installed  %-8s  %s\n", t.agent, t.path)
+		if t.plugin == "" {
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(t.plugin), 0o750); err != nil {
+			return err
+		}
+		if err := os.WriteFile(t.plugin, pluginSource, 0o600); err != nil {
+			return err
+		}
+		fmt.Fprintf(&b, "installed  %-8s  %s\n", t.agent, t.plugin)
 	}
 	if !*write {
 		b.WriteString("\nrun `peabody setup --write` to install\n")

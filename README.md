@@ -52,6 +52,20 @@ go concurrency  █·········  15%
 help` lists every command. `map`, `due` and `stats` take `--json`; `due --count` prints a bare
 number for a status bar.
 
+## The nudge
+
+`peabody nudge` prints one line when a review is due and nothing otherwise, so a hook can try
+it on every start. `peabody setup --write` installs an OpenCode plugin that runs it once a day
+and adds the line to your prompt, so the agent offers the review before anything else. For
+Claude Code, add the same command as a `SessionStart` hook in `~/.claude/settings.json`:
+
+```json
+{"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "peabody nudge"}]}]}}
+```
+
+For a passive reminder, put `peabody due --count` in your prompt or status bar. Peabody never
+opens a window or sends a desktop notification on its own.
+
 ## Install
 
 ```bash

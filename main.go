@@ -27,6 +27,7 @@ Daily:
   peabody study [--with X]    open your agent (claude, opencode) on today's reviews
   peabody map [topic]         progress per topic, or per subskill of one topic
   peabody stats [--json]      cold-check and review pass rates over time
+  peabody nudge               one line if a review is due, nothing otherwise (for hooks)
 
 Used by the agent (add --json to map and due):
   peabody start <topic> --subskills "a,b,c" [--project P]
@@ -118,6 +119,8 @@ func (a *app) run(args []string) error {
 		return a.cmdDue(args[1:])
 	case "stats":
 		return a.cmdStats(args[1:])
+	case "nudge":
+		return a.cmdNudge(args[1:])
 	case "study":
 		return a.cmdStudy(args[1:])
 	case "setup":
@@ -268,6 +271,18 @@ func (a *app) cmdRecord(args []string) error {
 		return err
 	}
 	return a.write(course.RenderMap(view))
+}
+
+func (a *app) cmdNudge(args []string) error {
+	fs := flag.NewFlagSet("nudge", flag.ContinueOnError)
+	if _, err := parseWithPositionals(fs, args, 0); err != nil {
+		return err
+	}
+	topics, err := a.topics()
+	if err != nil {
+		return err
+	}
+	return a.write(course.Nudge(topics, a.now()))
 }
 
 func (a *app) cmdStats(args []string) error {
