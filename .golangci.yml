@@ -70,6 +70,7 @@ linters:
       excludes:
         - G204 # subprocess with a variable is the point: harness binaries are configured
         - G304 # reading a path from config is the point
+        - G302 # the installed binary must be executable
 
   exclusions:
     generated: lax

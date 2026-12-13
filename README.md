@@ -50,10 +50,25 @@ number for a status bar.
 ## Install
 
 ```bash
-go install github.com/lucasvidela94/peabody@latest
-peabody setup            # shows where the skill would go
-peabody setup --write    # installs it into ~/.claude, ~/.config/opencode and ~/.agents, where present
+curl -fsSL https://raw.githubusercontent.com/lucasvidela94/peabody/main/install.sh | sh
 ```
+
+The script downloads the latest release for Linux or macOS (amd64 or arm64), checks its
+sha256, installs it in `~/.local/bin` and runs `peabody setup --write` to give the skill to
+the agents it finds in `$HOME`. `--dir` (or `PEABODY_INSTALL_DIR`) changes the destination,
+`--version` pins a release and `--no-setup` skips the skill.
+
+Or with Go:
+
+```bash
+go install github.com/lucasvidela94/peabody@latest
+peabody setup --write
+```
+
+`peabody update` replaces the binary with the latest release and refreshes the skill. A
+release build checks once a day and updates itself; `{"update": "notify"}` in the config
+turns that into a one-line notice and `"off"` disables it (`PEABODY_UPDATE` overrides).
+Development builds never self-update.
 
 `peabody study` opens the agent named in `~/.config/peabody/config.json`
 (`{"harness": "opencode"}`), or the first of `claude`, `opencode` on your `PATH`.

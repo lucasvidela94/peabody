@@ -16,6 +16,7 @@ import (
 
 type config struct {
 	Harness string `json:"harness"`
+	Update  string `json:"update"`
 }
 
 var harnesses = []string{"claude", "opencode"}

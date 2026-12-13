@@ -21,6 +21,7 @@ make hooks        # install .githooks as the repo's core.hooksPath
 main.go              CLI: flags, usage, output (no domain logic)
 study.go             agent choice and launch for `peabody study`
 skill.go             embeds SKILL.md and installs it in `peabody setup --write`
+update.go            release download, checksum check and self-update
 internal/mastery     the level rule: evidence -> level 0-5 (pure)
 internal/fsrs        FSRS-6 scheduler, default parameters, no learning steps, no fuzz (pure)
 internal/course      domain: record, due, focus, study prompt, text views

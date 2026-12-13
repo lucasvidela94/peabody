@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime/debug"
 	"strings"
 	"time"
 
@@ -19,16 +18,6 @@ import (
 )
 
 var version = "dev"
-
-func resolveVersion(linked string, info *debug.BuildInfo) string {
-	if linked != "dev" {
-		return linked
-	}
-	if info == nil || info.Main.Version == "" || info.Main.Version == "(devel)" {
-		return linked
-	}
-	return info.Main.Version
-}
 
 const usage = `peabody: a Socratic tutor's ledger. Your agent teaches; peabody keeps the evidence
 and schedules the reviews.
@@ -46,6 +35,7 @@ Used by the agent (add --json to map and due):
 
 Setup:
   peabody setup [--write]     install the skill into the agents found in $HOME
+  peabody update [--check]    replace the binary with the latest release
   peabody version
 
 Start a topic by asking your agent: "teach me <topic>".
@@ -70,7 +60,13 @@ func main() {
 		launch:   launchInteractive,
 	}
 	err := a.run(os.Args[1:])
-	if err == nil || errors.Is(err, flag.ErrHelp) {
+	if err == nil {
+		if shouldCheckForUpdates(os.Args[1:]) {
+			a.maybeAutoUpdate()
+		}
+		return
+	}
+	if errors.Is(err, flag.ErrHelp) {
 		return
 	}
 	fmt.Fprintln(os.Stderr, "peabody: "+err.Error())
@@ -107,8 +103,7 @@ func (a *app) run(args []string) error {
 	}
 	switch args[0] {
 	case "version", "-v", "--version":
-		info, _ := debug.ReadBuildInfo()
-		return a.write("peabody " + resolveVersion(version, info) + "\n")
+		return a.write("peabody " + currentVersion() + "\n")
 	case "start":
 		return a.cmdStart(args[1:])
 	case "map":
@@ -123,6 +118,8 @@ func (a *app) run(args []string) error {
 		return a.cmdStudy(args[1:])
 	case "setup":
 		return a.cmdSetup(args[1:])
+	case "update":
+		return a.cmdUpdate(args[1:])
 	case "help", "-h", "--help":
 		return a.write(usage)
 	}
